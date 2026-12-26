@@ -1,5 +1,78 @@
 let sectionType = "all";
 
+function chapterList(k) {
+  const sObj = sets && sets[k];
+  if (!sObj || !Array.isArray(sObj.qs)) return [];
+  if (Array.isArray(sObj.chapters) && sObj.chapters.length) {
+    return sObj.chapters.map((ch) => ({
+      key: ch.key,
+      label: ch.label,
+      count: sObj.qs.filter((q) => q.chapter === ch.key).length
+    })).filter((ch) => ch.count > 0);
+  }
+  const seen = [];
+  sObj.qs.forEach((q) => {
+    if (q.chapter && !seen.includes(q.chapter)) seen.push(q.chapter);
+  });
+  return seen.map((key) => ({
+    key,
+    label: "Chương " + key.replace("-", "–"),
+    count: sObj.qs.filter((q) => q.chapter === key).length
+  }));
+}
+
+function chapterLabel(ch, k) {
+  if (!ch) return "Tất cả";
+  const found = k ? chapterList(k).find((x) => x.key === ch) : null;
+  if (found) return found.label;
+  return "Chương " + String(ch).replace("-", "–");
+}
+
+function currentChapter(k) {
+  const list = chapterList(k);
+  if (!list.length) return "";
+  const saved = userStore.getItem("chapter:" + k) || "";
+  return list.some((x) => x.key === saved) ? saved : "";
+}
+
+function setActiveChapter(k, ch) {
+  const list = chapterList(k);
+  if (ch && list.some((x) => x.key === ch)) userStore.setItem("chapter:" + k, ch);
+  else userStore.removeItem("chapter:" + k);
+}
+
+function chapterIndices(k, ch) {
+  const base = (sets && sets[k] && sets[k].qs) || [];
+  if (!ch) return base.map((_, i) => i);
+  const idxs = [];
+  base.forEach((q, i) => {
+    if (q.chapter === ch) idxs.push(i);
+  });
+  return idxs;
+}
+
+function openChapter(k, ch) {
+  setActiveChapter(k, ch || "");
+  if (location.hash === "#" + k) load(k);
+  else location.hash = k;
+}
+
+function chapterTabs(k) {
+  const list = chapterList(k);
+  if (!list.length) return "";
+  const active = currentChapter(k);
+  const total = sets[k].qs.length;
+  return `<div class="chapterTabs" role="tablist" aria-label="Chọn chương ôn tập">
+    <button type="button" role="tab" aria-selected="${active === ""}" aria-pressed="${active === ""}" onclick="openChapter('${k}','')">Tất cả<b>${total}</b></button>
+    ${list
+      .map(
+        (ch) =>
+          `<button type="button" role="tab" aria-selected="${active === ch.key}" aria-pressed="${active === ch.key}" onclick="openChapter('${k}','${esc(ch.key)}')">${esc(ch.label)}<b>${ch.count}</b></button>`
+      )
+      .join("")}
+  </div>`;
+}
+
 function shuffled(arr) {
   const out = arr.slice();
   for (let i = out.length - 1; i > 0; i--) {
@@ -11,7 +84,10 @@ function shuffled(arr) {
 
 function ordered(k, state) {
   const base = sets[k].qs;
-  let order = state && Array.isArray(state.order) && state.order.length ? state.order : base.map((_, i) => i);
+  let order;
+  if (state && Array.isArray(state.order) && state.order.length) order = state.order;
+  else if (state && state.chapter) order = chapterIndices(k, state.chapter);
+  else order = base.map((_, i) => i);
   return order.map((origIdx, pos) => {
     const q = base[origIdx];
     if (!q || essay(q) || !state || !state.optOrder || !state.optOrder[pos]) return q;

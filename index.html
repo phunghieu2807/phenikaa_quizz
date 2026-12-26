@@ -132,13 +132,18 @@ window.addEventListener('DOMContentLoaded',()=>{
       window.scrollTo(0, 0);
       id = k;
       userStore.last = k;
+      const ch = typeof currentChapter === "function" ? currentChapter(k) : "";
       qs = sets[k].qs;
-      s = JSON.parse(userStore[progressKey(k)] || "null") || {
+      s = JSON.parse(userStore[progressKey(k, ch)] || "null") || {
         i: 0,
         answers: {},
         flags: {},
         elapsed: 0,
       };
+      if (ch && !s.chapter) s.chapter = ch;
+      if (ch && (!Array.isArray(s.order) || !s.order.length) && typeof chapterIndices === "function") {
+        s.order = chapterIndices(k, ch);
+      }
       if (!s.done && !s.attemptId)
         s.attemptId = crypto.getRandomValues(new Uint32Array(4)).join("-");
       qs=ordered(k,s)
@@ -252,9 +257,9 @@ window.addEventListener('DOMContentLoaded',()=>{
         writtenCount = qs.filter((x, j) => essay(x) && a[j]).length,
         score = qs.filter((x, j) => !essay(x) && x.a === a[j]).length;
       $("main").innerHTML = `
-<div class="row heading"><div class=group><div class="chip group">${icon("cpu")}</div><div><h1>${esc(sets[id].name)}</h1><small>${n} câu hỏi &nbsp; • &nbsp; ${modeNames[s.mode]||"Ôn tập"} · ${typeLabel(qs)} · ${attemptLabel(id)}</small></div></div>
+<div class="row heading"><div class=group><div class="chip group">${icon("cpu")}</div><div><h1>${esc(sets[id].name)}${s.chapter && typeof chapterLabel === "function" ? ` <span class="chTag">${esc(chapterLabel(s.chapter, id))}</span>` : ""}</h1><small>${n} câu hỏi &nbsp; • &nbsp; ${modeNames[s.mode]||"Ôn tập"} · ${typeLabel(qs)} · ${attemptLabel(id)}</small></div></div>
 <div class=group><div class="time group">${icon("timer")}<span id=clock>${time()}</span></div><button class=primary onclick="finish()">${icon(done ? "rotate-ccw" : "send")}${done ? "Làm lại" : "Nộp bài"}</button></div></div>
-<div class="studybar"><span>${hosted?'<button id="cloud" onclick="flush()">Đồng bộ tiến độ</button>':''}</span><button onclick="configQuiz(id)">Tùy chọn lượt mới</button><button onclick="historyBox(id)">Lịch sử</button></div>${sectionTabs(qs)}<section><article><div class=row><div><span class="kindMark ${essay(q)?'essayBadge':'mcBadge'}">${essay(q)?'Tự luận':'Trắc nghiệm'}</span><div style="margin-top:7px;font-weight:650">Câu ${i+1} / ${n} ${s.order&&s.order[i]!==i?`<small>· Gốc ${s.order[i]+1}</small>`:''}</div></div><button class="flat ${f[i] ? "gold" : ""}" onclick="s.flags[${i}]=!s.flags[${i}];render()">${icon("flag")}${f[i] ? "Đã đánh dấu" : "Đánh dấu"}</button></div>
+<div class="studybar"><span>${hosted?'<button id="cloud" onclick="flush()">Đồng bộ tiến độ</button>':''}</span><button onclick="configQuiz(id)">Tùy chọn lượt mới</button><button onclick="historyBox(id)">Lịch sử</button></div>${typeof chapterTabs === "function" ? chapterTabs(id) : ""}${sectionTabs(qs)}<section><article><div class=row><div><span class="kindMark ${essay(q)?'essayBadge':'mcBadge'}">${essay(q)?'Tự luận':'Trắc nghiệm'}</span><div style="margin-top:7px;font-weight:650">Câu ${i+1} / ${n} ${s.order&&s.order[i]!==i?`<small>· Gốc ${s.order[i]+1}</small>`:''}</div></div><button class="flat ${f[i] ? "gold" : ""}" onclick="s.flags[${i}]=!s.flags[${i}];render()">${icon("flag")}${f[i] ? "Đã đánh dấu" : "Đánh dấu"}</button></div>
 ${
   essay(q)
     ? written(q)
@@ -305,7 +310,7 @@ ${!list.length ? "<p class=muted>Không có câu phù hợp.</p>" : ""}
       lucide.createIcons();
     }
     function restartQuiz() {
-      beginQuiz(id,"practice",0,0,false,false)
+      beginQuiz(id, "practice", 0, 0, false, false, typeof currentChapter === "function" ? currentChapter(id) : "");
     }
     function finish() {
       if (s.done)
@@ -332,7 +337,7 @@ ${!list.length ? "<p class=muted>Không có câu phù hợp.</p>" : ""}
       let mc = totalMC(qs),
         right = qs.filter((x, j) => !essay(x) && x.a === s.answers[j]).length;
       pop(
-        "Kết quả ôn tập · Lượt " + attemptCount(id),
+        "Kết quả ôn tập · Lượt " + attemptCount(id) + (s.chapter && typeof chapterLabel === "function" ? " · " + chapterLabel(s.chapter, id) : ""),
         `${mc ? `<h2>${right} / ${mc} câu trắc nghiệm đúng · ${((10 * right) / mc).toFixed(2)} / 10</h2>` : ""}
       ${mc < qs.length ? `<p>Đã viết ${qs.filter((x, j) => essay(x) && s.answers[j]).length} / ${qs.length - mc} bài tự luận. Phần này tự đối chiếu, không tính vào điểm trắc nghiệm.</p>` : ""}
       <button class=primary onclick="modal.close()">Xem lại đáp án</button>`,
@@ -349,8 +354,9 @@ ${!list.length ? "<p class=muted>Không có câu phù hợp.</p>" : ""}
     }
   </script>
   <script>
-    function progressKey(k) {
-      return "quiz" + k + (sets[k].version ? ":" + sets[k].version : "");
+    function progressKey(k, ch) {
+      const active = ch === undefined ? (typeof currentChapter === "function" ? currentChapter(k) : "") : ch;
+      return "quiz" + k + (sets[k].version ? ":" + sets[k].version : "") + (active ? ":ch:" + active : "");
     }
     window.addEventListener("pageshow", (e) => {
       if (e.persisted) location.reload();

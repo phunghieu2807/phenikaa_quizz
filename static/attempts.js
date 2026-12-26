@@ -25,9 +25,12 @@ function recordFor(k, state) {
   const mc = totalMC(items);
   const right = items.filter((q, j) => !essay(q) && q.a === state.answers[j]).length;
   const written = items.filter((q, j) => essay(q) && state.answers[j]).length;
+  const ch = state.chapter || "";
+  const chText = ch && typeof chapterLabel === "function" ? " · " + chapterLabel(ch, k) : "";
   return {
     id: k,
-    name: sets[k] ? sets[k].name : k,
+    chapter: ch,
+    name: (sets[k] ? sets[k].name : k) + chText,
     attemptId: state.attemptId || String(Date.now()),
     mode: state.mode || "practice",
     doneAt: Date.now(),

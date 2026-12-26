@@ -17,19 +17,28 @@ function pinSet(k) {
   cards();
 }
 
-function stateOf(k) {
+function stateOf(k, ch) {
   try {
-    return JSON.parse(userStore[progressKey(k)] || "null");
+    return JSON.parse(userStore[progressKey(k, ch)] || "null");
   } catch (_) {
     return null;
   }
 }
 
 function statusOf(k) {
-  const st = stateOf(k);
-  if (!st) return "new";
-  if (st.done) return "done";
-  if (st.answers && Object.keys(st.answers).length > 0) return "doing";
+  const active = currentChapter(k);
+  const keys = [""].concat(chapterList(k).map((c) => c.key));
+  const activeState = stateOf(k, active);
+  if (activeState && !activeState.done && activeState.answers && Object.keys(activeState.answers).length > 0) return "doing";
+  for (const ch of keys) {
+    const st = stateOf(k, ch);
+    if (st && !st.done && st.answers && Object.keys(st.answers).length > 0) return "doing";
+  }
+  if (activeState && activeState.done) return "done";
+  for (const ch of keys) {
+    const st = stateOf(k, ch);
+    if (st && st.done) return "done";
+  }
   return "new";
 }
 
@@ -191,7 +200,9 @@ function cards() {
       const pinned = pins.includes(k);
       const mc = totalMC(sObj.qs);
       const es = sObj.qs.length - mc;
-      const st = stateOf(k);
+      const st = stateOf(k, currentChapter(k));
+      const chs = chapterList(k);
+      const activeCh = currentChapter(k);
       const doneAttempts = attemptCount(k);
 
       let statusText = "Chưa làm";
@@ -200,15 +211,35 @@ function cards() {
         if (mc > 0) {
           const items = ordered(k, st);
           const right = items.filter((q, j) => !essay(q) && q.a === st.answers[j]).length;
-          statusText = `Đã nộp · ${right}/${totalMC(items)} đúng`;
+          statusText = `${activeCh ? chapterLabel(activeCh, k) + " · " : ""}Đã nộp · ${right}/${totalMC(items)} đúng`;
         } else {
           statusText = "Đã hoàn thành";
         }
         cta = "Xem lại bài";
       } else if (st && st.answers && Object.keys(st.answers).length) {
-        statusText = `Đang làm · ${Object.keys(st.answers).length}/${(st.order || sObj.qs).length}`;
+        const totalInView = (st.order && st.order.length) || (activeCh ? chapterIndices(k, activeCh).length : sObj.qs.length);
+        statusText = `${activeCh ? chapterLabel(activeCh, k) + " · " : ""}Đang làm · ${Object.keys(st.answers).length}/${totalInView}`;
         cta = "Tiếp tục làm";
+      } else if (activeCh) {
+        statusText = `${chapterLabel(activeCh, k)} · Chưa làm`;
       }
+
+      const chapterHtml = chs.length
+        ? `<div class="chapterPills" aria-label="Ôn theo chương">
+            <button type="button" aria-pressed="${activeCh === ""}" onclick="openChapter('${k}','')">Tất cả · ${sObj.qs.length}</button>
+            ${chs
+              .map((ch) => {
+                const cst = stateOf(k, ch.key);
+                const prog = cst && cst.done
+                  ? " ✓"
+                  : cst && cst.answers && Object.keys(cst.answers).length
+                    ? ` (${Object.keys(cst.answers).length}/${ch.count})`
+                    : "";
+                return `<button type="button" aria-pressed="${activeCh === ch.key}" onclick="openChapter('${k}','${esc(ch.key)}')">${esc(ch.label)} · ${ch.count}${prog}</button>`;
+              })
+              .join("")}
+          </div>`
+        : "";
 
       return `<article>
         <div class="subject" style="--ink:${meta.ink};--paper:${meta.paper}">
@@ -221,6 +252,7 @@ function cards() {
           ${es ? `<span class="essayBadge">${icon("pen-line")}Tự luận · ${es}</span>` : ""}
         </div>
         <small>${sObj.qs.length} câu · <span data-attempts="${k}" title="Số lần đã nộp bài trên trình duyệt này">${doneAttempts} lượt làm</span></small>
+        ${chapterHtml}
         <div class="quick">
           <button onclick="configQuiz('${k}')">Trộn đề · Thi thử</button>
           <button onclick="historyBox('${k}')">Lịch sử</button>
@@ -238,10 +270,27 @@ function cards() {
 
 function configQuiz(k) {
   const sObj = sets[k];
-  const n = sObj.qs.length;
+  const chs = chapterList(k);
+  const activeCh = currentChapter(k);
+  const maxFor = (ch) => (ch ? chapterIndices(k, ch).length : sObj.qs.length);
+  const n0 = maxFor(activeCh);
+  const chapterSelect = chs.length
+    ? `<label>Phạm vi chương
+        <select name="chapter">
+          <option value="" ${activeCh === "" ? "selected" : ""}>Tất cả (${sObj.qs.length} câu)</option>
+          ${chs
+            .map(
+              (ch) =>
+                `<option value="${esc(ch.key)}" ${activeCh === ch.key ? "selected" : ""}>${esc(ch.label)} (${ch.count} câu)</option>`
+            )
+            .join("")}
+        </select>
+      </label>`
+    : "";
   pop(
     "Tùy chọn lượt mới · " + esc(sObj.name),
     `<form id="quizcfg">
+      ${chapterSelect}
       <label>Chế độ
         <select name="mode">
           <option value="practice">Ôn tập (không giới hạn thời gian)</option>
@@ -249,8 +298,8 @@ function configQuiz(k) {
           <option value="exam">Thi thử (có tính giờ)</option>
         </select>
       </label>
-      <label>Số câu (tối đa ${n})
-        <input name="count" type="number" min="1" max="${n}" value="${n}">
+      <label><span id="cfgCountLabel">Số câu (tối đa ${n0})</span>
+        <input name="count" type="number" min="1" max="${n0}" value="${n0}">
       </label>
       <label>Thời gian làm bài (phút, 0 = không giới hạn)
         <input name="minutes" type="number" min="0" max="300" value="0">
@@ -261,19 +310,35 @@ function configQuiz(k) {
     </form>`
   );
   const form = $("#quizcfg");
+  const getMax = () => maxFor(form.elements.chapter ? form.elements.chapter.value : "");
+  if (form.elements.chapter) {
+    form.elements.chapter.onchange = () => {
+      const m = getMax();
+      const lbl = $("#cfgCountLabel");
+      if (lbl) lbl.textContent = `Số câu (tối đa ${m})`;
+      form.elements.count.max = m;
+      form.elements.count.value = m;
+      if (form.elements.mode.value === "exam") {
+        form.elements.minutes.value = Math.max(10, Math.min(90, Math.round(m * 0.5)));
+      }
+    };
+  }
   form.elements.mode.onchange = () => {
+    const m = getMax();
     if (form.elements.mode.value === "exam" && Number(form.elements.minutes.value) === 0) {
-      form.elements.minutes.value = Math.max(10, Math.min(90, Math.round(n * 0.5)));
+      form.elements.minutes.value = Math.max(10, Math.min(90, Math.round(m * 0.5)));
     }
   };
   form.onsubmit = (e) => {
     e.preventDefault();
+    const ch = form.elements.chapter ? form.elements.chapter.value : "";
+    const m = maxFor(ch);
     const mode = form.elements.mode.value;
-    const count = Number(form.elements.count.value) || n;
+    const count = Math.min(m, Math.max(1, Number(form.elements.count.value) || m));
     const minutes = Number(form.elements.minutes.value) || 0;
     const shuffleQ = form.elements.shuffleQ.checked;
     const shuffleO = form.elements.shuffleO.checked;
-    beginQuiz(k, mode, count, minutes, shuffleQ, shuffleO);
+    beginQuiz(k, mode, count, minutes, shuffleQ, shuffleO, ch);
   };
 }
 
