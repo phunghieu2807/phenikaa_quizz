@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QuizLab · Ôn tập</title>
+  <script src="static/lucide.min.js"></script>
+  <script>const quizRole="student";
+const username="phunghieu287", prefix=username+":"
+const userStore=new Proxy({},{
+ get(_,key){
+  if(key==="getItem")return k=>localStorage.getItem(prefix+k)
+  if(key==="removeItem")return k=>localStorage.removeItem(prefix+k)
+  if(key==="setItem")return (k,v)=>localStorage.setItem(prefix+k,v)
+  return localStorage.getItem(prefix+key)
+ },
+ set(_,key,value){localStorage.setItem(prefix+key,value);return true},
+ ownKeys(){return Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length))},
+ getOwnPropertyDescriptor(){return {enumerable:true,configurable:true}}
+})
+window.addEventListener('DOMContentLoaded',()=>{
+ const button=document.querySelector('nav .right')
+ if(quizRole==='student')button.hidden=true
+ if(document.querySelector('nav button[title="'+username+'"]'))return
+ const exit=document.createElement('button')
+ exit.textContent='Đăng xuất'
+ exit.title=username
+ if(button.hidden)exit.className='right'
+ exit.onclick=async()=>{await fetch('/logout',{method:'POST',headers:{'X-Quiz':'1'}});location.replace('/')}
+ button.after(exit)
+})
+window.addEventListener('DOMContentLoaded',()=>{
+ if('no'!=='yes')return
+ const nav=document.querySelector('nav')
+ const add=document.createElement('button')
+ add.textContent='Tạo tài khoản'
+ add.onclick=()=>{
+  pop('Tạo tài khoản học tập',`<p class=muted>Tài khoản mới chỉ có quyền ôn tập.</p>
+  <form id=invite><label>Tên đăng nhập<input name=account required pattern="[A-Za-z0-9_]{3,24}" autocomplete=off placeholder="3–24 chữ cái không dấu, số hoặc dấu _"></label>
+  <label>Mật khẩu<input name=pass type=password required minlength=8 maxlength=100 autocomplete=new-password placeholder="Tối thiểu 8 ký tự"></label>
+  <button class="wide primary">Tạo tài khoản</button></form>`)
+  const form=document.querySelector('#invite')
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    const button=form.querySelector('button'),error=document.querySelector('dialog #error')
+    button.disabled=true
+    try{
+      const r=await fetch('/users',{method:'POST',headers:{'X-Quiz':'1','Content-Type':'application/json'},body:JSON.stringify({name:form.elements.account.value,password:form.elements.pass.value})})
+      if(r.status===401)return location.reload()
+      if(!r.ok){error.textContent=r.status===409?'Tên tài khoản đã được dùng.':r.status===403?'Bạn không có quyền tạo tài khoản.':'Kiểm tra tên và mật khẩu.';return}
+      if(form.isConnected)pop('Đã tạo tài khoản',`<p>Người học <b>${esc(form.elements.account.value.toLowerCase())}</b> đã có thể đăng nhập.</p><button class="wide primary" onclick="modal.close()">Đóng</button>`)
+    }catch{error.textContent='Không kết nối được tới máy chủ.'}finally{button.disabled=false}
+  }
+ }
+ nav.insertBefore(add,nav.lastElementChild)
+ const style=document.createElement('style')
+ style.textContent='@media(max-width:680px){header nav{height:auto;flex-wrap:wrap;padding:8px 0;gap:4px}header nav .brand{width:100%}header nav button,header nav .right{font-size:12px;padding:5px;margin:0}}'
+ document.head.appendChild(style)
+})
+</script><script src="static/attempts.js"></script>
+  <link rel="stylesheet" href="static/base.css"><link rel="stylesheet" href="static/theme.css">
+  <link rel="stylesheet" href="static/library.css">
+  <script src="static/library.js?v=3"></script>
+  <script src="static/subjects.js?v=3"></script>
+  <meta name="theme-color" content="#17644f"><link rel="stylesheet" href="static/plus.css?v=3"><script src="static/common.js?v=3"></script><link rel="stylesheet" href="static/vendor/katex.min.css"><link rel="stylesheet" href="static/vendor/github.min.css"><script src="static/study.js?v=3"></script><script src="sets_data.js"></script></head><body class="library"><header>
+    <nav>
+      <div class="brand" onclick="home()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="layers" aria-hidden="true" class="lucide lucide-layers"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>QuizLab
+      </div>
+      <button id="lib" class="active" onclick="home()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="library" aria-hidden="true" class="lucide lucide-library"><path d="m16 6 4 14"></path><path d="M12 6v14"></path><path d="M8 8v12"></path><path d="M4 4v16"></path></svg>Thư viện</button><button id="study" hidden="" disabled="">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" aria-hidden="true" class="lucide lucide-book-open"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg>Ôn tập</button><button class="right" onclick="location.href = '/admin'" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>Quản trị
+      </button><button title="phunghieu287" class="right">Đăng xuất</button>
+    <button><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings-2" aria-hidden="true" class="lucide lucide-settings-2"><path d="M14 17H5"></path><path d="M19 7h-9"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg><span>Cài đặt</span></button></nav>
+  </header>
+  <main><div class="scenery"><div>
+ <div class="group date"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="calendar-days" aria-hidden="true" class="lucide lucide-calendar-days"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg>Thứ Bảy, 26 tháng 12, 2026</div>
+ <h1>Góc học tập</h1>
+ <p>6 đề ôn tập · 4 môn học · 0 đề đã hoàn thành</p>
+ </div></div>
+ <div class="week"><div><b>7 ngày gần đây</b><p>0 lượt nộp · 0 câu đã làm · 0 phút</p></div>
+ <div class="chart"><div title="0 lượt"><small>0</small><div style="height:3px"></div>20/12</div><div title="0 lượt"><small>0</small><div style="height:3px"></div>21/12</div><div title="0 lượt"><small>0</small><div style="height:3px"></div>22/12</div><div title="0 lượt"><small>0</small><div style="height:3px"></div>23/12</div><div title="0 lượt"><small>0</small><div style="height:3px"></div>24/12</div><div title="0 lượt"><small>0</small><div style="height:3px"></div>25/12</div><div title="0 lượt"><small>0</small><div style="height:3px"></div>26/12</div></div><button onclick="historyBox()"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="history" aria-hidden="true" class="lucide lucide-history"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>Lịch sử làm bài</button></div><div class="tools"><h2>Thư viện đề</h2><div class="group"><label class="group search"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input id="term" type="search" aria-label="Tìm đề" placeholder="Tìm tên đề, môn học…" oninput="cards()"></label>
+ <select id="kind" aria-label="Loại bài" onchange="cards()"><option value="">Mọi dạng bài</option><option value="mc">Có trắc nghiệm</option><option value="essay">Có tự luận</option><option value="mixed">Đề hỗn hợp</option></select><select id="subject" aria-label="Môn học" onchange="cards()"><option value="">Tất cả môn học</option><option>Kỹ thuật số</option><option>Kinh tế chính trị</option><option>Cấu trúc dữ liệu &amp; giải thuật</option><option>Cơ sở dữ liệu</option></select><select id="chapter" aria-label="Chương" onchange="cards()" hidden=""><option value="">Tất cả chương</option></select></div></div>
+ <div class="filters"><button aria-pressed="true" onclick="libraryFilter='all';cards()">Tất cả<b>6</b></button><button aria-pressed="false" onclick="libraryFilter='doing';cards()">Đang làm<b>0</b></button><button aria-pressed="false" onclick="libraryFilter='done';cards()">Đã nộp bài<b>0</b></button><button aria-pressed="false" onclick="libraryFilter='new';cards()">Chưa làm<b>6</b></button><button aria-pressed="false" onclick="libraryFilter='pin';cards()">Đã ghim<b>0</b></button></div><div class="cards"><article><div class="subject" style="--ink:#305c99;--paper:#e6effe"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="cpu" aria-hidden="true" class="lucide lucide-cpu"><path d="M12 20v2"></path><path d="M12 2v2"></path><path d="M17 20v2"></path><path d="M17 2v2"></path><path d="M2 12h2"></path><path d="M2 17h2"></path><path d="M2 7h2"></path><path d="M20 12h2"></path><path d="M20 17h2"></path><path d="M20 7h2"></path><path d="M7 20v2"></path><path d="M7 2v2"></path><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="8" y="8" width="8" height="8" rx="1"></rect></svg>Kỹ thuật số<button class="pin" title="Ghim đề" aria-label="Ghim Kỹ thuật số" aria-pressed="false" onclick="pinSet('0')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="star" aria-hidden="true" class="lucide lucide-star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button></div>
+ <h2>Kỹ thuật số</h2><div class="badges"><span class="mcBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list-checks" aria-hidden="true" class="lucide lucide-list-checks"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path></svg>Trắc nghiệm · 178</span></div><small>178 câu · <span data-attempts="0" title="Số lần đã nộp bài trên trình duyệt này">0 lượt làm</span></small>
+ <div class="quick"><button onclick="configQuiz('0')">Trộn đề · Thi thử</button><button onclick="historyBox('0')">Lịch sử</button></div>
+ <footer><div>Chưa làm</div><button class="" onclick="location.hash='0'">Bắt đầu ôn tập<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></footer></article><article><div class="subject" style="--ink:#97591d;--paper:#fdf0d9"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="landmark" aria-hidden="true" class="lucide lucide-landmark"><path d="M10 18v-7"></path><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M3 22h18"></path><path d="M6 18v-7"></path></svg>Kinh tế chính trị<button class="pin" title="Ghim đề" aria-label="Ghim Kinh tế chính trị Mác – Lênin (Chương 1–6)" aria-pressed="false" onclick="pinSet('453fad8b8294')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="star" aria-hidden="true" class="lucide lucide-star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button></div>
+ <h2>Kinh tế chính trị Mác – Lênin (Chương 1–6)</h2><div class="badges"><span class="mcBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list-checks" aria-hidden="true" class="lucide lucide-list-checks"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path></svg>Trắc nghiệm · 232</span></div><small>232 câu · <span data-attempts="453fad8b8294" title="Số lần đã nộp bài trên trình duyệt này">0 lượt làm</span></small>
+ <div class="quick"><button onclick="configQuiz('453fad8b8294')">Trộn đề · Thi thử</button><button onclick="historyBox('453fad8b8294')">Lịch sử</button></div>
+ <footer><div>Chưa làm</div><button class="" onclick="location.hash='453fad8b8294'">Bắt đầu ôn tập<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></footer></article><article><div class="subject" style="--ink:#6d51a6;--paper:#f0eafa"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="network" aria-hidden="true" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Cấu trúc dữ liệu &amp; giải thuật<button class="pin" title="Ghim đề" aria-label="Ghim DSA · Đề 1" aria-pressed="false" onclick="pinSet('783b28d7f935')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="star" aria-hidden="true" class="lucide lucide-star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button></div>
+ <h2>DSA · Đề 1</h2><div class="badges"><span class="essayBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pen-line" aria-hidden="true" class="lucide lucide-pen-line"><path d="M13 21h8"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>Tự luận · 4</span></div><small>4 câu · <span data-attempts="783b28d7f935" title="Số lần đã nộp bài trên trình duyệt này">0 lượt làm</span></small>
+ <div class="quick"><button onclick="configQuiz('783b28d7f935')">Trộn đề · Thi thử</button><button onclick="historyBox('783b28d7f935')">Lịch sử</button></div>
+ <footer><div>Chưa làm</div><button class="" onclick="location.hash='783b28d7f935'">Bắt đầu ôn tập<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></footer></article><article><div class="subject" style="--ink:#6d51a6;--paper:#f0eafa"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="network" aria-hidden="true" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Cấu trúc dữ liệu &amp; giải thuật<button class="pin" title="Ghim đề" aria-label="Ghim DSA · Đề 3 (file De2)" aria-pressed="false" onclick="pinSet('e4593bf1fdff')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="star" aria-hidden="true" class="lucide lucide-star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button></div>
+ <h2>DSA · Đề 3 (file De2)</h2><div class="badges"><span class="essayBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pen-line" aria-hidden="true" class="lucide lucide-pen-line"><path d="M13 21h8"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>Tự luận · 4</span></div><small>4 câu · <span data-attempts="e4593bf1fdff" title="Số lần đã nộp bài trên trình duyệt này">0 lượt làm</span></small>
+ <div class="quick"><button onclick="configQuiz('e4593bf1fdff')">Trộn đề · Thi thử</button><button onclick="historyBox('e4593bf1fdff')">Lịch sử</button></div>
+ <footer><div>Chưa làm</div><button class="" onclick="location.hash='e4593bf1fdff'">Bắt đầu ôn tập<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></footer></article><article><div class="subject" style="--ink:#146d67;--paper:#dcf3ef"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="database" aria-hidden="true" class="lucide lucide-database"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14a9 3 0 0 0 18 0V5"></path><path d="M3 12a9 3 0 0 0 18 0"></path></svg>Cơ sở dữ liệu<button class="pin" title="Ghim đề" aria-label="Ghim Cơ sở dữ liệu · Đề mẫu" aria-pressed="false" onclick="pinSet('93763d2fc89b')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="star" aria-hidden="true" class="lucide lucide-star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button></div>
+ <h2>Cơ sở dữ liệu · Đề mẫu</h2><div class="badges"><span class="mcBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list-checks" aria-hidden="true" class="lucide lucide-list-checks"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path></svg>Trắc nghiệm · 12</span><span class="essayBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pen-line" aria-hidden="true" class="lucide lucide-pen-line"><path d="M13 21h8"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>Tự luận · 13</span></div><small>25 câu · <span data-attempts="93763d2fc89b" title="Số lần đã nộp bài trên trình duyệt này">0 lượt làm</span></small>
+ <div class="quick"><button onclick="configQuiz('93763d2fc89b')">Trộn đề · Thi thử</button><button onclick="historyBox('93763d2fc89b')">Lịch sử</button></div>
+ <footer><div>Chưa làm</div><button class="" onclick="location.hash='93763d2fc89b'">Bắt đầu ôn tập<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></footer></article><article><div class="subject" style="--ink:#146d67;--paper:#dcf3ef"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="database" aria-hidden="true" class="lucide lucide-database"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14a9 3 0 0 0 18 0V5"></path><path d="M3 12a9 3 0 0 0 18 0"></path></svg>Cơ sở dữ liệu<button class="pin" title="Ghim đề" aria-label="Ghim Cơ sở dữ liệu · Đề mới" aria-pressed="false" onclick="pinSet('db676bab920e')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="star" aria-hidden="true" class="lucide lucide-star"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button></div>
+ <h2>Cơ sở dữ liệu · Đề mới</h2><div class="badges"><span class="mcBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list-checks" aria-hidden="true" class="lucide lucide-list-checks"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path></svg>Trắc nghiệm · 28</span><span class="essayBadge"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pen-line" aria-hidden="true" class="lucide lucide-pen-line"><path d="M13 21h8"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>Tự luận · 2</span></div><small>30 câu · <span data-attempts="db676bab920e" title="Số lần đã nộp bài trên trình duyệt này">0 lượt làm</span></small>
+ <div class="quick"><button onclick="configQuiz('db676bab920e')">Trộn đề · Thi thử</button><button onclick="historyBox('db676bab920e')">Lịch sử</button></div>
+ <footer><div>Chưa làm</div><button class="" onclick="location.hash='db676bab920e'">Bắt đầu ôn tập<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></footer></article></div></main>
+  <footer class="source-note">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" aria-hidden="true" class="lucide lucide-book-open"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg><span>Tài liệu được tổng hợp từ nhiều nguồn để tham khảo và học tập cá nhân,
+      không dùng cho mục đích thương mại.</span>
+  </footer>
+  <dialog><div class="row"><h3>Cài đặt</h3><button aria-label="Đóng" class="flat" onclick="modal.close()"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><p>phunghieu287</p><button class="wide" onclick="themeSwitch();this.textContent=document.documentElement.classList.contains('dark')?'Dùng chế độ sáng':'Dùng chế độ tối'">Dùng chế độ tối</button><button class="wide" onclick="installApp()">Cài QuizLab</button><button class="wide" onclick="passwordBox()">Đổi mật khẩu</button><p id="error" role="alert"></p></dialog>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      esc = (x) =>
+        String(x)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll('"', "&quot;"),
+      icon = (n) => '<i data-lucide="' + n + '"></i>',
+      letters = "ABCD",
+      modal = $("dialog");
+    let sets,
+      id,
+      qs,
+      s,
+      start,
+      logged = false,
+      draft;
+    let page = 0,
+      filter = "all";
+    function load(k) {
+      sectionType="all"
+      document.body.classList.remove("library");
+      filter = "all";
+      page = 0;
+      $("#study").hidden = false;
+      $("#study").className = "active";
+      $("#lib").className = "";
+      window.scrollTo(0, 0);
+      id = k;
+      userStore.last = k;
+      qs = sets[k].qs;
+      s = JSON.parse(userStore[progressKey(k)] || "null") || {
+        i: 0,
+        answers: {},
+        flags: {},
+        elapsed: 0,
+      };
+      if (!s.done && !s.attemptId)
+        s.attemptId = crypto.getRandomValues(new Uint32Array(4)).join("-");
+      qs=ordered(k,s)
+      start = Date.now();
+      page = Math.floor(s.i / 20) * 20;
+      if(!s.done&&s.deadline&&s.deadline<=Date.now()){result();return}
+      render();
+    }
+    function save(sync=true) {
+      if(blocked.has(id))return
+      userStore[progressKey(id)] = JSON.stringify(s);
+      if(sync)pushState(id,s)
+    }
+    function tick() {
+      if (!s || s.done) return;
+      let now = Date.now();
+      if(s.deadline&&now>=s.deadline){result();return}
+      if(s.deadline)s.elapsed=s.limit-(s.deadline-now)
+      else if(!document.hidden)s.elapsed+=Math.min(now-start,2000)
+      s.updated = now;
+      start = now;
+      save(!document.hidden && Math.floor(s.elapsed/1000)%15===0);
+      if ($("#clock")) $("#clock").textContent = time();
+    }
+    function time() {
+      if(s.deadline&&!s.done)return duration(Math.max(0,s.deadline-Date.now()+999))
+      return [3600, 60, 1]
+        .map((x, i) =>
+          String(Math.floor(s.elapsed / 1000 / x) % (i ? 60 : 10000)).padStart(
+            2,
+            "0",
+          ),
+        )
+        .join(":");
+    }
+    setInterval(tick, 1000);
+    function matches() {
+      return qs
+        .map((q, j) => j).filter(inSection)
+        .filter(
+          (j) =>
+            filter === "all" ||
+            (filter === "flag"
+              ? s.flags[j]
+              : filter === "blank"
+                ? !s.answers[j]
+                : !essay(qs[j]) && s.answers[j] && s.answers[j] !== qs[j].a),
+        );
+    }
+    function go(i) {
+      s.i = i;
+      let at = matches().indexOf(i);
+      if (at < 0) {
+        filter = "all";
+        at = matches().indexOf(i);
+      }
+      page = Math.floor(at / 20) * 20;
+      render();
+      window.scrollTo(0, 0);
+    }
+    const essay = (q) => q.kind === "essay";
+    const totalMC = (items) => items.filter((q) => !essay(q)).length;
+    function typeLabel(items) {
+      let n = totalMC(items);
+      return n === items.length
+        ? "Trắc nghiệm"
+        : n
+          ? n + " trắc nghiệm · " + (items.length - n) + " tự luận"
+          : "Tự luận";
+    }
+    function writeEssay(value) {
+      if (s.done||s.deadline&&Date.now()>=s.deadline) return;
+      const before = !!s.answers[s.i];
+      if (value.trim()) s.answers[s.i] = value;
+      else delete s.answers[s.i];
+      save();
+      if (before !== !!s.answers[s.i]) {
+        const input = $("#response"),
+          at = input.selectionStart;
+        render();
+        $("#response").focus({ preventScroll: true });
+        $("#response").setSelectionRange(at, at);
+      }
+    }
+    function picture(data) {
+      return data
+        ? `<img alt="Hình từ PDF" style="max-width:100%" src="data:image/jpeg;base64,${esc(data)}">`
+        : "";
+    }
+    function written(q) {
+      return `<p class=muted>Tự đối chiếu sau khi làm bài</p>
+      ${q.figure ? `<details open><summary>Hình từ đề gốc</summary>${picture(q.figure)}</details>` : ""}
+      <pre class=source>${esc(q.t)}</pre>
+      <textarea id=response aria-label="Bài làm" placeholder="Nhập bài làm hoặc mã nguồn…" style="width:100%;min-height:180px;font-family:monospace" oninput="writeEssay(this.value)" ${s.done ? "readonly" : ""}>${esc(s.answers[s.i] || "")}</textarea>
+      ${(!s.deadline||s.done)&&(q.solution || q.solutionImage) ? `<details class=solution><summary>Xem lời giải tham khảo</summary>${picture(q.solutionImage)}<pre class=source>${esc(q.solution || "")}</pre></details>` : "<p class=muted>Chưa có lời giải tham khảo.</p>"}`;
+    }
+    function render() {
+      save();
+      let { i, answers: a, flags: f, done } = s,
+        q = qs[i],
+        reveal = done || (!s.deadline && userStore.instant === "yes" && a[i]),
+        n = qs.length,
+        count = Object.keys(a).length,
+        list = matches(),
+        p = (page = Math.min(
+          page,
+          Math.max(0, Math.floor((list.length - 1) / 20) * 20),
+        )),
+        mc = totalMC(qs),
+        graded = done && mc > 0,
+        writtenCount = qs.filter((x, j) => essay(x) && a[j]).length,
+        score = qs.filter((x, j) => !essay(x) && x.a === a[j]).length;
+      $("main").innerHTML = `
+<div class="row heading"><div class=group><div class="chip group">${icon("cpu")}</div><div><h1>${esc(sets[id].name)}</h1><small>${n} câu hỏi &nbsp; • &nbsp; ${modeNames[s.mode]||"Ôn tập"} · ${typeLabel(qs)} · ${attemptLabel(id)}</small></div></div>
+<div class=group><div class="time group">${icon("timer")}<span id=clock>${time()}</span></div><button class=primary onclick="finish()">${icon(done ? "rotate-ccw" : "send")}${done ? "Làm lại" : "Nộp bài"}</button></div></div>
+<div class="studybar"><span>${hosted?'<button id="cloud" onclick="flush()">Đồng bộ tiến độ</button>':''}</span><button onclick="configQuiz(id)">Tùy chọn lượt mới</button><button onclick="historyBox(id)">Lịch sử</button></div>${sectionTabs(qs)}<section><article><div class=row><div><span class="kindMark ${essay(q)?'essayBadge':'mcBadge'}">${essay(q)?'Tự luận':'Trắc nghiệm'}</span><div style="margin-top:7px;font-weight:650">Câu ${i+1} / ${n} ${s.order&&s.order[i]!==i?`<small>· Gốc ${s.order[i]+1}</small>`:''}</div></div><button class="flat ${f[i] ? "gold" : ""}" onclick="s.flags[${i}]=!s.flags[${i}];render()">${icon("flag")}${f[i] ? "Đã đánh dấu" : "Đánh dấu"}</button></div>
+${
+  essay(q)
+    ? written(q)
+    : `<h2>${esc(q.t)}</h2>${q.o
+        .map((o, j) => {
+          let c = letters[j];
+          return `<button aria-pressed="${a[i] === c}" class="option ${a[i] === c ? "picked" : ""} ${reveal ? (q.a === c ? "good" : a[i] === c ? "bad" : "") : ""}" onclick="if(!s.done&&(!s.deadline||Date.now()<s.deadline)){s.answers[${i}]='${c}';render()}"><b>${c}</b>${esc(o)}</button>`;
+        })
+        .join("")}
+${reveal ? `<div role=status class="feedback ${a[i] === q.a ? "good" : "bad"}">${a[i] === q.a ? "Chính xác!" : a[i] ? "Chưa đúng." : "Chưa trả lời."} Đáp án đúng là ${q.a}.</div>` : ""}`
+}<hr>${done || s.deadline || essay(q) ? "" : `<label class="row toggle">Hiện đáp án sau khi chọn<input type=checkbox role=switch ${userStore.instant === "yes" ? "checked" : ""} onchange="userStore.instant=this.checked?'yes':'no';render()"></label>`}<div class=row style="margin-top:12px"><button onclick="go(adjacent(-1))" ${adjacent(-1)<0?"disabled":""}>${icon("arrow-left")}Câu trước</button><button class=primary onclick="advance()">${adjacent(1)>=0?"Câu tiếp theo":sectionType==='mc'?'Sang tự luận':sectionType==='essay'?'Sang trắc nghiệm':done?"Làm lại":"Nộp bài"}${icon("arrow-right")}</button></div></article>
+<aside><div class=row><h3 class=group>${icon("chart-pie")}${graded ? "Số câu đúng" : "Tiến độ"}</h3><strong>${graded ? score : count} / ${graded ? mc : n}</strong></div><div class=bar><div style="width:${(100 * (graded ? score : count)) / (graded ? mc : n)}%"></div></div>
+<hr><div class=row><h3>Danh sách câu</h3><div class=group><button aria-label="Nhóm trước" class=flat onclick="page-=20;render()" ${!p ? "disabled" : ""}>${icon("chevron-left")}</button><button class=flat aria-label="Nhóm tiếp" onclick="page+=20;render()" ${p + 20 >= list.length ? "disabled" : ""}>${icon("chevron-right")}</button></div></div>
+<select class=jump aria-label="Lọc câu hỏi" onchange="filter=this.value;page=0;render()">${Object.entries(
+        {
+          all: "Tất cả câu hỏi",
+          flag: "Đã đánh dấu",
+          blank: "Chưa trả lời",
+          ...(graded ? { wrong: "Trả lời sai" } : {}),
+        },
+      )
+        .map(
+          ([v, t]) =>
+            `<option value="${v}" ${filter === v ? "selected" : ""}>${t}</option>`,
+        )
+        .join("")}</select>
+${!list.length ? "<p class=muted>Không có câu phù hợp.</p>" : ""}
+<div class=grid>${list
+        .slice(p, p + 20)
+        .map((k) => {
+          let x = qs[k];
+          return `<button title="${essay(x)?'Tự luận':'Trắc nghiệm'}" class="${essay(x)?'essayNum ':''}${k === i ? "current " : ""}${f[k] ? "marked " : ""}${done && !essay(x) ? (a[k] === x.a ? "good" : a[k] ? "bad" : "") : a[k] ? "primary" : ""}" onclick="go(${k})">${k + 1}</button>`;
+        })
+        .join("")}</div>
+<hr>${[[graded ? "good" : "primary", graded ? "Đúng" : "Đã trả lời", graded ? score : count], ...(graded ? [["bad", "Sai", count - writtenCount - score]] : []), ...(graded && mc < n ? [["primary", "Đã viết tự luận", writtenCount]] : []), ["", "Chưa trả lời", n - count], ["marked", "Đánh dấu", Object.values(f).filter(Boolean).length]].map(([c, t, v]) => `<div class=legend><span style="position:relative" class="dot ${c}"></span>${t}<strong class=right style="margin-left:auto">${v}</strong></div>`).join("")}</aside></section>`;
+      lucide.createIcons();formatQuestion();
+    }
+    function pop(title, body) {
+      modal.innerHTML =
+        "<div class=row><h3>" +
+        title +
+        '</h3><button aria-label="Đóng" class=flat onclick="modal.close()">' +
+        icon("x") +
+        "</button></div>" +
+        body +
+        "<p id=error role=alert></p>";
+      modal.showModal();
+      lucide.createIcons();
+    }
+    function restartQuiz() {
+      beginQuiz(id,"practice",0,0,false,false)
+    }
+    function finish() {
+      if (s.done)
+        return pop(
+          "Làm lại từ đầu?",
+          '<p>Bài làm hiện tại sẽ được xóa. Số lượt làm vẫn được giữ.</p><button class=primary onclick="restartQuiz()">Làm lại</button>',
+        );
+      pop(
+        "Nộp bài?",
+        "<p>Bạn còn " +
+          (qs.length - Object.keys(s.answers).length) +
+          ' câu chưa trả lời.</p><button class=primary onclick="result()">Xác nhận nộp bài</button>',
+      );
+    }
+    function result() {
+      if (!s || s.done) return;
+      if(s.deadline)s.elapsed=Math.max(0,Math.min(s.limit,s.limit+Date.now()-s.deadline))
+      else s.elapsed+=Math.min(Date.now()-start,2000)
+      s.updated=Date.now()
+      userStore.setItem("submitted:" + id + ":" + s.attemptId, "1");
+      sectionType="all";s.done = true;rememberRecord(recordFor(id,s));
+      filter = "all";
+      go(0);flush();
+      let mc = totalMC(qs),
+        right = qs.filter((x, j) => !essay(x) && x.a === s.answers[j]).length;
+      pop(
+        "Kết quả ôn tập · Lượt " + attemptCount(id),
+        `${mc ? `<h2>${right} / ${mc} câu trắc nghiệm đúng · ${((10 * right) / mc).toFixed(2)} / 10</h2>` : ""}
+      ${mc < qs.length ? `<p>Đã viết ${qs.filter((x, j) => essay(x) && s.answers[j]).length} / ${qs.length - mc} bài tự luận. Phần này tự đối chiếu, không tính vào điểm trắc nghiệm.</p>` : ""}
+      <button class=primary onclick="modal.close()">Xem lại đáp án</button>`,
+      );
+    }
+    function home() {
+      if (location.hash) location.hash = "";
+      else library();
+    }
+    function route() {
+      let k = location.hash.slice(1);
+      if (Object.hasOwn(sets, k)) load(k);
+      else library();
+    }
+  </script>
+  <script>
+    function progressKey(k) {
+      return "quiz" + k + (sets[k].version ? ":" + sets[k].version : "");
+    }
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) location.reload();
+    });
+    async function bootOffline() {
+      let data = window.QUIZLAB_SETS || null;
+      if (location.protocol.startsWith("http")) {
+        try {
+          const r = await fetch("./sets.json", { cache: "no-store" });
+          if (r.ok) data = await r.json();
+        } catch (_) {}
+      }
+      if (!data) {
+        document.querySelector("main").textContent = "Không tải được dữ liệu đề (sets_data.js / sets.json).";
+        return;
+      }
+      sets = data;
+      await hydrate();
+      window.onhashchange = route;
+      route();
+    }
+    bootOffline();
+  </script>
+
+</body></html>

@@ -1,0 +1,82 @@
+nav{flex-wrap:wrap;height:auto!important;min-height:70px;gap:14px!important;padding:9px 0}
+nav button{border:0}
+.week,.studybar,.adminTools,.quick,.chart{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.week{background:#fff;border:1px solid #dfe7e2;padding:15px 24px;border-radius:17px;justify-content:space-between;margin:-12px 0 28px}
+.week p,.historyRow p{margin:7px 0 0;color:#597369;font-size:14px}
+.chart{align-items:end;flex-wrap:nowrap;gap:16px}
+.chart>div{text-align:center;font-size:11px;color:#61766d}
+.chart>div>div{background:#4f9681;border-radius:5px;width:26px;margin:4px auto}
+.chart small{font-size:11px}
+.historyRow{padding:14px 0;border-bottom:1px solid var(--line);line-height:1.65}
+.studybar{margin-bottom:12px;justify-content:end}
+.studybar>span{margin-right:auto}
+.quick{gap:6px;margin:0 0 12px}
+.library .cards .quick button,.studybar button,.adminTools button,.adminTools select{padding:8px 10px;font-size:13px;border:1px solid #dce7e0;min-height:40px;color:#235747;width:auto;margin:0}
+.adminTools{margin:0 0 18px}
+.adminTools select{margin-left:auto;max-width:210px}
+.selectPaper{flex:none;width:18px;height:18px;accent-color:#17644f}
+#quizcfg .toggle{justify-content:space-between}
+#quizcfg .toggle input{width:42px}
+.classification label{min-width:0}
+.classification input{width:100%}
+#selectedCount{margin:-8px}
+details summary{padding:9px;cursor:pointer;color:#20634d}
+.pre,.katex-display{overflow:auto}
+.katex{font-size:1.1em}
+.dark{color-scheme:dark}
+.dark body{background:#101c20!important;color:#e6f3ef!important;--line:#34484b;--v:#83d4b5}
+.dark :is(header,article,aside,dialog,.week,.labels,.source,.search,.edit footer,.entry:hover,.tools,.option,.filters button,.adminTools button,.studybar button,.quick button,.login,.time,select,textarea,input:not([type=checkbox]),button:not(.primary)){background:#192a2e!important;color:#e2f3ed!important;border-color:#385155!important}
+.dark :is(small,.muted,.source-note,.historyRow p,.week p,.chart>div,.toggle,.rail h3,nav button,.subject){color:#c1d8d0!important}
+.dark :is(.primary,.picked b,.selected,.scenery button){background:#1a725b!important;color:white!important}
+.dark :is(button:hover,.picked,.current,button[aria-pressed=true]){background:#204c47!important;outline:1px solid #7ec6ac}
+.dark :is(.good,.live){background:#16583f!important;color:#d5ffed!important}
+.dark :is(.bad,.danger,.trash,#error:not(:empty)){background:#6c303b!important;color:#ffe5e5!important}
+.dark .option b,.dark .tag,.dark .filters b,.dark .chip,.dark .bar{background:#31504f;color:white}
+.dark .source span,.dark .source summary,.dark summary{color:#a1e7c2}
+.dark .source .hljs-keyword{color:#f4bb97}
+.dark .source .hljs-string{color:#b7ccff}
+.dark .scenery{filter:brightness(.85)}
+.dark .option.picked:after{border-color:#93decd}
+.dark button[disabled]{opacity:.5}
+@media(max-width:820px){
+ nav{gap:5px!important;justify-content:start!important}
+ nav .brand{width:100%;margin:0}
+ nav button,nav .right{font-size:12px!important;padding:6px!important;min-height:38px!important}
+ .heading>.group{flex-wrap:wrap}
+ .week{gap:12px;padding:15px;margin-top:0}
+ .chart{gap:6px;width:100%;justify-content:space-around;order:3}
+ .chart>div>div{width:20px}
+ .studybar{gap:4px}
+ .studybar button{font-size:12px;padding:6px}
+ .heading .group button{flex:auto}
+ .entry .titlecell>span{display:none}
+ .titlecell input{margin:0}
+ .adminTools{gap:5px}
+ .adminTools select{margin:0}
+ .edit .classification{display:block}
+ .row.heading{flex-wrap:wrap}
+}
+@media(max-width:460px){.entry{grid-template-columns:minmax(0,1fr) 92px}.week p{font-size:13px}.studybar>span{width:100%}.studybar{justify-content:start}}
+@media(max-width:740px){.library .tools>.group{flex-wrap:wrap}.library .tools>.group .search{min-width:100%}}
+.dark .week button,.dark .tools button,.dark .adminTools button,.dark nav button{background:#213b3e!important;color:#d9f2e9!important}
+.dark .scenery p,.dark .scenery .date{color:#21483f}
+.dark .library .cards .quick button{background:#25473f!important;color:#dbf8ec!important}
+.dark select option{background:#1e3234;color:#fff}
+@media(max-width:680px){nav{gap:3px!important}.brand{font-size:18px}.library nav button,nav button{font-size:11px!important;padding:5px!important}}
+.badges,.sectionTabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.badges span,.kindMark{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:650}
+.badges svg{width:16px;height:16px}
+.mcBadge{background:#e7f2ff;color:#245494}
+.essayBadge{background:#f2eaff;color:#713aa2}
+.sectionTabs button{border-color:transparent;padding:10px 16px;gap:9px;flex:1}
+.sectionTabs button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 -2px currentColor}
+.sectionTabs b{font-size:12px}
+.sectionTabs button.allBadge{background:#e5f3ec;color:#18583f}
+.grid .essayNum:not(.good,.bad,.primary){color:#713aa2;background:#f2eaff}
+.dark .essayBadge,.dark .sectionTabs button.essayBadge,.dark .grid .essayNum:not(.primary){background:#4c3563!important;color:#f1dfff!important}
+.dark .mcBadge,.dark .sectionTabs button.mcBadge{color:#d8ecff!important;background:#213f5c!important}
+.dark .sectionTabs button[aria-pressed=true]{outline:2px solid #9fead0}
+.titlecell .badges{margin:5px 0;gap:4px}
+.titlecell .badges span{padding:3px 6px;font-size:11px}
+.library .cards .badges{margin:2px 0 8px}
+@media(max-width:650px){.sectionTabs button{padding:8px 4px;gap:4px;font-size:12px;flex-direction:column}.sectionTabs{gap:5px}.titlecell .badges svg{display:none}.titlecell .badges span{font-size:10px}.badges span{font-size:11px}}

@@ -1,0 +1,341 @@
+.library {
+  background: #f6f8f6;
+  color: #1b342e;
+  --v: #16634f;
+  --line: #dfe7e2;
+}
+.library nav,
+.library main {
+  width: min(1176px, 92%);
+}
+.library .brand svg {
+  background: #16634f;
+  box-shadow: none;
+}
+.library nav .active {
+  color: var(--v);
+  border-bottom-color: var(--v);
+}
+.library nav .right {
+  border: 0;
+  color: #52665e;
+}
+.library nav button:hover,
+.library button.flat:hover {
+  color: #155c4a;
+  background: #ecf3ef;
+}
+.scenery {
+  background: #e5f0e6 url(lake.svg) right bottom/auto 100% no-repeat;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 34px 40px;
+  margin: 28px 0 34px;
+  min-height: 208px;
+  display: flex;
+  align-items: center;
+}
+.scenery:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #e5f0e6 18%, transparent 61%);
+  z-index: -1;
+}
+.scenery h1 {
+  font-size: 36px;
+  letter-spacing: -1.5px;
+  margin: 12px 0;
+  color: #153e34;
+}
+.scenery .date {
+  font-size: 14px;
+  font-weight: 550;
+  color: #416b5c;
+}
+.scenery p {
+  margin: 0;
+  font-size: 15px;
+  color: #39594f;
+  line-height: 1.55;
+}
+.scenery button {
+  background: var(--v);
+  border: 0;
+  color: white;
+  margin-top: 16px;
+  max-width: 480px;
+  text-align: left;
+}
+.scenery button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.library .tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.library .tools h2 {
+  font-size: 23px;
+  margin: 0;
+  letter-spacing: -0.8px;
+}
+.library .tools select,
+.library .search {
+  border: 1px solid #dbe3dd;
+  font-size: 14px;
+  margin: 0;
+  color: #344f47;
+  width: auto;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.library .tools select {
+  max-width: 208px;
+}
+.library .search input {
+  width: 190px;
+  font: inherit;
+}
+.library .search:focus-within {
+  outline: 2px solid var(--v);
+}
+.library .search input:focus-visible {
+  outline: 0;
+}
+.filters {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  margin: 10px 0 22px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.filters button {
+  padding: 0 2px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  border-radius: 0;
+  font-size: 14px;
+  color: #60706b;
+  white-space: nowrap;
+  gap: 7px;
+  min-height: 50px;
+}
+.filters button[aria-pressed="true"] {
+  color: var(--v);
+  border-color: var(--v);
+}
+.filters b {
+  font-size: 12px;
+  background: #e9edea;
+  border-radius: 8px;
+  padding: 2px 7px;
+}
+.filters button[aria-pressed="true"] b {
+  background: #daeee4;
+}
+.library .cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.library .cards article {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 20px 22px;
+  gap: 0;
+  box-shadow: 0 3px 8px #183e2704;
+  border: 1px solid #dfe6e1;
+  border-radius: 17px;
+}
+.library .cards article:hover {
+  border-color: #acc7b9;
+  box-shadow: 0 5px 16px #23453709;
+}
+.subject {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 620;
+}
+.subject > svg {
+  padding: 9px;
+  background: var(--paper);
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+}
+.library .cards .pin {
+  padding: 0;
+  margin: 0 -8px 0 auto;
+  color: #798b83;
+  background: none;
+  border: none;
+  min-width: 44px;
+}
+.pin[aria-pressed="true"] svg {
+  fill: #ffcf62;
+  stroke: #ac7202;
+}
+.library .cards h2 {
+  margin: 15px 0 8px;
+  line-height: 1.4;
+  letter-spacing: -0.45px;
+  font-size: 19px;
+  flex: none;
+}
+.library .cards small {
+  font-size: 13px;
+  color: #586c64;
+  line-height: 1.6;
+  margin-bottom: 22px;
+  flex: 1;
+}
+.library .cards footer {
+  border-top: 1px solid #ebeeec;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #52665f;
+}
+.library .cards footer button {
+  border: 0;
+  color: #155f4e;
+  background: #e9f4ee;
+  padding: 10px 13px;
+  font-size: 13px;
+  gap: 7px;
+}
+.library .cards footer button:hover,
+.library .cards footer button.continue {
+  background: var(--v);
+  color: white;
+}
+.library .cards footer svg {
+  width: 16px;
+}
+.library .cards .bar {
+  height: 5px;
+  margin-top: 6px;
+}
+.library .cards .empty {
+  grid-column: 1/-1;
+}
+@media (max-width: 1000px) {
+  .library .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scenery:before {
+    background: linear-gradient(90deg, #e5f0e6 26%, transparent 78%);
+  }
+  .scenery button {
+    max-width: 42vw;
+  }
+}
+@media (max-width: 740px) {
+  .library .tools > .group {
+    width: 100%;
+  }
+  .library .tools .search {
+    flex: 1;
+    min-width: 0;
+  }
+  .library .search input {
+    width: 100%;
+    min-width: 0;
+  }
+  .library .tools select {
+    width: 43%;
+  }
+  .scenery {
+    margin: 18px 0 24px;
+    padding: 22px;
+    background-size: auto 155px;
+    align-items: start;
+    min-height: 218px;
+    padding-bottom: 98px;
+  }
+  .scenery:before {
+    background: linear-gradient(#e5f0e6 30%, transparent 78%);
+  }
+  .scenery h1 {
+    font-size: 28px;
+    margin: 8px 0;
+  }
+  .scenery button {
+    max-width: 78vw;
+  }
+  .filters {
+    gap: 16px;
+  }
+  .scenery p {
+    font-size: 14px;
+  }
+  .library .tools h2 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 640px) {
+  .library .cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .library .cards article {
+    padding: 16px 18px;
+  }
+  .library .cards small {
+    margin-bottom: 12px;
+  }
+  .library .cards h2 {
+    margin: 10px 0 5px;
+  }
+  .library .tools select {
+    font-size: 13px;
+  }
+  .library .filters button {
+    font-size: 13px;
+  }
+  .library .filters {
+    margin-bottom: 15px;
+    gap: 12px;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .filters button {
+    min-height: 44px;
+  }
+  .library .cards footer button {
+    padding: 9px;
+  }
+}
+@media (max-width: 740px) {
+  .scenery:before {
+    background: linear-gradient(
+      #e5f0e6 0%,
+      #e5f0e6 calc(100% - 154px),
+      transparent calc(100% - 55px)
+    );
+  }
+}
+.library .cards .pin:hover {
+  background: #fff7df;
+  color: #936505;
+}
+.library .filters button:hover {
+  color: #155c4a;
+}
